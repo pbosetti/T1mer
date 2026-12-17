@@ -204,6 +204,22 @@ These rules decide which cycles count:
   call it from the thread that runs the loop.
 - **Spinning costs CPU.** A spin margin keeps one core busy for that margin in
   every cycle; on battery-powered machines keep it small.
+- **macOS services.** macOS stretches the timed sleeps of throttled processes
+  through timer coalescing: a 50 ms loop can run at 80-140 ms. A process is
+  throttled in one of two ways:
+  - *Background state* (`setpriority(PRIO_DARWIN_PROCESS, ...)`,
+    `taskpolicy -b`): `start()` clears it, so nothing is needed.
+  - *QoS clamp*, applied by whoever launches the process (launchd,
+    `taskpolicy -c`). The process cannot lift it. `enable_rt_scheduler()`
+    gets around a `utility` clamp but not a `background` one.
+
+  For a launchd service, set the job to run without resource limits and
+  call `enable_rt_scheduler()` in the loop thread:
+  ```xml
+  <key>ProcessType</key>
+  <string>Interactive</string>
+  ```
+  Never use `Background` as `ProcessType` for a timed loop.
 - **macOS and Windows are not real-time OSes.** Without a spin margin, expect
   jitter of tens to hundreds of microseconds, and occasionally more under
   load.
@@ -302,11 +318,14 @@ downloads with FetchContent. They cover:
 - restarting a timer;
 - the spin margin.
 
-Timing assertions use wide tolerances so that they pass on noisy CI runners.
+Timing assertions use wide tolerances so that they pass on noisy machines.
+The test that checks the mean cycle time against the interval is tagged
+`[timing]`; skip it with `./build/t1mer_tests "~[timing]"`.
 
 GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) builds
-and tests on every push and pull request, on Ubuntu, macOS and Windows (MSVC). Each job also
-runs a short smoke test.
+and tests on every push and pull request, on Ubuntu, macOS and Windows
+(MSVC). Each job also runs a short smoke test. The macOS runners are VMs that
+stretch timed sleeps, so there the `[timing]` test only raises a warning.
 
 ## License
 

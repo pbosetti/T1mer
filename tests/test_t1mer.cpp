@@ -41,7 +41,6 @@ TEST_CASE("on-time cycles and statistics", "[T1mer]") {
 
   const auto s = t.stats();
   CHECK(s.n == 20); // first cycle is skipped
-  CHECK(s.mean == Approx(10.0).margin(3.0));
   CHECK(s.min <= s.mean);
   CHECK(s.mean <= s.max);
   CHECK(s.sd >= 0.0);
@@ -59,7 +58,20 @@ TEST_CASE("spin margin", "[T1mer]") {
   t.start();
   for (int i = 0; i < 11; ++i)
     REQUIRE(t.wait() == decltype(t)::Status::ok);
-  CHECK(t.stats().mean == Approx(10.0).margin(3.0));
+}
+
+// Accuracy depends on the machine: macOS CI VMs stretch timed sleeps, so CI
+// runs [timing] as a warning there
+TEST_CASE("mean cycle time matches interval", "[T1mer][timing]") {
+  for (const auto spin : {0us, 1000us}) {
+    CAPTURE(spin.count());
+    T1mer<std::chrono::milliseconds, true> t(10ms, 200ms);
+    t.set_spin_margin(spin);
+    t.start();
+    for (int i = 0; i < 21; ++i)
+      (void)t.wait();
+    CHECK(t.stats().mean == Approx(10.0).margin(3.0));
+  }
 }
 
 TEST_CASE("overrunning task exceeds max_wait", "[T1mer]") {

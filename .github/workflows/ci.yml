@@ -20,13 +20,14 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Install Ninja (Linux)
+      # Prebuilt Catch2 3.x: CMake finds it and skips building it from source
+      - name: Install Ninja and Catch2 (Linux)
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y ninja-build
+        run: sudo apt-get update && sudo apt-get install -y ninja-build catch2
 
-      - name: Install Ninja (macOS)
+      - name: Install Ninja and Catch2 (macOS)
         if: runner.os == 'macOS'
-        run: brew install ninja || true
+        run: brew install ninja catch2 || true
 
       # Ninja is preinstalled on Windows runners; cl needs the MSVC environment
       # (vcvars64 exported to later steps, no third-party action)
@@ -39,6 +40,26 @@ jobs:
             if ($_ -match '^([^=]+)=(.*)$') { "$($matches[1])=$($matches[2])" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV }
           }
 
+      # No prebuilt Catch2 on Windows: cache its compiled objects with ccache
+      - name: Install ccache (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $v = "4.14.4"
+          Invoke-WebRequest "https://github.com/ccache/ccache/releases/download/v$v/ccache-$v-windows-x86_64.zip" -OutFile "$env:RUNNER_TEMP\ccache.zip"
+          Expand-Archive "$env:RUNNER_TEMP\ccache.zip" -DestinationPath $env:RUNNER_TEMP
+          "$env:RUNNER_TEMP\ccache-$v-windows-x86_64" >> $env:GITHUB_PATH
+          "CCACHE_DIR=${{ github.workspace }}\.ccache" >> $env:GITHUB_ENV
+          "CMAKE_CXX_COMPILER_LAUNCHER=ccache" >> $env:GITHUB_ENV
+
+      - name: Restore ccache (Windows)
+        if: runner.os == 'Windows'
+        uses: actions/cache@v6
+        with:
+          path: .ccache
+          key: ccache-${{ runner.os }}-${{ github.sha }}
+          restore-keys: ccache-${{ runner.os }}-
+
       - name: Configure
         run: >
           cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
@@ -46,6 +67,10 @@ jobs:
 
       - name: Build
         run: cmake --build build -j4
+
+      - name: ccache statistics (Windows)
+        if: runner.os == 'Windows'
+        run: ccache -s
 
       - name: Test
         if: runner.os != 'macOS'

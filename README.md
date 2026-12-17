@@ -46,7 +46,7 @@ auto s = t.stats(); // min, max, mean, sd of the cycle time (ms)
 ## Requirements
 
 - A C++20 compiler. CI uses Clang; recent GCC versions work as well.
-- CMake 3.21 or later.
+- CMake 3.24 or later.
 - Linux, macOS or Windows 10 1803 or later (high-resolution waitable timers).
 
 ## Getting it into your project
@@ -309,8 +309,9 @@ cmake --build build
 ctest --test-dir build --output-on-failure
 ```
 
-The tests use [Catch2 v3](https://github.com/catchorg/Catch2), which CMake
-downloads with FetchContent. They cover:
+The tests use [Catch2 v3](https://github.com/catchorg/Catch2). If Catch2 3.x
+is installed (e.g. `brew install catch2`, `apt-get install catch2`), CMake uses
+it; otherwise it downloads and builds it with FetchContent. They cover:
 
 - argument validation;
 - each `Status` value;
@@ -324,7 +325,9 @@ The test that checks the mean cycle time against the interval is tagged
 
 GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) builds
 and tests on every push and pull request, on Ubuntu, macOS and Windows
-(MSVC). Each job also runs a short smoke test. The macOS runners are VMs that
+(MSVC). Each job also runs a short smoke test. Linux and macOS install the
+prebuilt Catch2 package; Windows builds it from source and caches the objects
+with ccache between runs. The macOS runners are VMs that
 stretch timed sleeps, so there the `[timing]` test only raises a warning.
 
 ## License

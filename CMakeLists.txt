@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.21)
+cmake_minimum_required(VERSION 3.24)
 project(T1mer VERSION 1.0.0 DESCRIPTION "Header-only periodic timer"
         LANGUAGES CXX)
 
@@ -26,7 +26,8 @@ if(T1MER_BUILD_TESTS)
     Catch2
     GIT_REPOSITORY https://github.com/catchorg/Catch2.git
     GIT_TAG v3.8.1
-    GIT_SHALLOW TRUE)
+    GIT_SHALLOW TRUE
+    FIND_PACKAGE_ARGS 3) # an installed Catch2 3.x skips the build
   FetchContent_MakeAvailable(Catch2)
   find_package(Threads REQUIRED)
 

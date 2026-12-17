@@ -115,7 +115,9 @@ the deadline in two steps, then moves it forward by `interval`:
 1. An OS sleep until `deadline - spin_margin`:
    - Linux: `clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, ...)`, with the
      thread's timer slack reduced to 1 ns by `start()`;
-   - macOS: `mach_wait_until()`;
+   - macOS: `mach_wait_until()`; `start()` also clears the background state
+     of the process (`setpriority(PRIO_DARWIN_PROCESS, 0, 0)`), which would
+     otherwise stretch every sleep through timer coalescing;
    - Windows: a high-resolution waitable timer.
 2. A busy-wait on `std::chrono::steady_clock` up to the deadline. With the
    default spin margin of 0 it only absorbs early wake-ups of the OS timer.

@@ -50,6 +50,7 @@ of the OS:
 #include <mach/mach_time.h>
 #include <mach/thread_policy.h>
 #include <pthread.h>
+#include <sys/resource.h>
 #elif defined(_WIN32)
 #ifndef NOMINMAX
 #define NOMINMAX
@@ -272,6 +273,10 @@ public:
 #if defined(__linux__)
     // SCHED_OTHER threads get 50 µs of slack by default (RT threads get none)
     prctl(PR_SET_TIMERSLACK, 1UL, 0UL, 0UL, 0UL);
+#elif defined(__APPLE__)
+    // Background processes (launchd services, CI runners) get timer leeway
+    // proportional to the timeout, so cycles last about twice the interval
+    setpriority(PRIO_DARWIN_PROCESS, 0, 0);
 #elif defined(_WIN32)
     _htimer = CreateWaitableTimerExW(nullptr, nullptr,
                                      CREATE_WAITABLE_TIMER_HIGH_RESOLUTION,

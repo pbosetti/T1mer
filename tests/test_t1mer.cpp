@@ -32,11 +32,8 @@ TEST_CASE("wait before start throws", "[T1mer]") {
   CHECK_THROWS_AS(t.wait(), T1merError);
 }
 
-// Absolute deadlines: wake-up latency below the interval does not drift the
-// mean, so a long interval keeps it accurate even on slow CI VMs (macOS
-// runners wake up 15-20 ms late)
 TEST_CASE("on-time cycles and statistics", "[T1mer]") {
-  T1mer<std::chrono::milliseconds, true> t(50ms, 300ms);
+  T1mer<std::chrono::milliseconds, true> t(10ms, 200ms);
   t.start();
   for (int i = 0; i < 21; ++i)
     REQUIRE(t.wait() == decltype(t)::Status::ok);
@@ -44,7 +41,7 @@ TEST_CASE("on-time cycles and statistics", "[T1mer]") {
 
   const auto s = t.stats();
   CHECK(s.n == 20); // first cycle is skipped
-  CHECK(s.mean == Approx(50.0).margin(3.0));
+  CHECK(s.mean == Approx(10.0).margin(3.0));
   CHECK(s.min <= s.mean);
   CHECK(s.mean <= s.max);
   CHECK(s.sd >= 0.0);
@@ -55,14 +52,14 @@ TEST_CASE("on-time cycles and statistics", "[T1mer]") {
 }
 
 TEST_CASE("spin margin", "[T1mer]") {
-  T1mer<std::chrono::milliseconds, true> t(50ms, 300ms);
+  T1mer<std::chrono::milliseconds, true> t(10ms, 200ms);
   CHECK_THROWS_AS(t.set_spin_margin(-1us), T1merError);
   t.set_spin_margin(1ms);
   CHECK(t.description().find("Spin margin: 0.001 s") != std::string::npos);
   t.start();
   for (int i = 0; i < 11; ++i)
     REQUIRE(t.wait() == decltype(t)::Status::ok);
-  CHECK(t.stats().mean == Approx(50.0).margin(3.0));
+  CHECK(t.stats().mean == Approx(10.0).margin(3.0));
 }
 
 TEST_CASE("overrunning task exceeds max_wait", "[T1mer]") {

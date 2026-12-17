@@ -1,5 +1,7 @@
 # T1mer
 
+[![CI](https://github.com/pbosetti/T1mer/actions/workflows/ci.yml/badge.svg)](https://github.com/pbosetti/T1mer/actions/workflows/ci.yml)
+
 A header-only C++20 periodic timer for fixed-rate control loops on Linux,
 macOS and Windows. It wakes your loop at a steady rate, tells you when a cycle ran late,
 and can collect running statistics on cycle and task execution times.
@@ -96,8 +98,8 @@ to `interval` and must never exceed `max_wait`.
 ```
           Dt                           Dt
 ├──────────────────────────►├──────────────────────────►│
-│ TET                       │                           │
-├───────►│                  │                           │
+│ TET              spin     │                           │
+├───────►│        ├────────►│                           │
 ▼────────┼──────────────────▼───────────────────────────▼──────┐
 │########│:::::::::::::::::::::::::::::::::::::::::::::::::::::│
 └────────┼───────────────────────────────────┬─────────────────┘
